@@ -194,7 +194,7 @@ class AnotherLinearGaugeCard extends HTMLElement {
 
   getGridOptions() {
     return this._config && this._config.orientation === 'vertical'
-      ? { columns: 1, rows: 12 }
+      ? { columns: 3, rows: 12, min_rows: 1, max_rows: 24 }
       : { columns: 12, rows: 1 };
   }
 
@@ -283,7 +283,11 @@ _resolveSegmentsAndMax(min, configMax) {
 
     for (let i = 0; i < segmentsCfg.length; i++) {
       const seg = segmentsCfg[i];
-      const endVal = this._valueToNumber(seg.value);
+      const rawEndVal = this._valueToNumber(seg.value);
+      if (!Number.isFinite(rawEndVal)) continue;
+
+      const endVal = Math.min(rawEndVal, configMax);
+      if (endVal <= currentFrom) continue;
 
       segments.push({
         from: currentFrom,
@@ -364,7 +368,7 @@ _resolveSegmentsAndMax(min, configMax) {
 
     // Enforce 2 rows max (56px or 120px)
     //const minHeight = this._display_rows === 1 ? '56px' : '120px';
-    let minHeight = isVertical ? '672px' : '56px';
+    let minHeight = isVertical ? '0' : '56px';
     if (!isVertical && this._config.double_line) {
         minHeight = '112px'; // Aumento leggero solo per far stare i numeri
     }
@@ -378,6 +382,7 @@ _resolveSegmentsAndMax(min, configMax) {
     const cardStyle = `
       :host {
         display: block;
+        height: 100%;
         --mdc-icon-size: 24px;
         outline: none;
       }
@@ -797,8 +802,8 @@ _resolveSegmentsAndMax(min, configMax) {
 
       if (showValues) {
         let valStr = `<span class="label-item label-value edge-min" style="${labelPositionStyle(0)}">${this._formatValue(min, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
-        segments.forEach((seg, idx) => {
-          if (idx < segments.length - 1) {
+        segments.forEach((seg) => {
+          if (seg.to > min && seg.to < max) {
             const position = this._valueToPercent(seg.to, min, max);
             valStr += `<span class="label-item label-value" style="${labelPositionStyle(position)}">${this._formatValue(seg.to, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
           }
@@ -812,7 +817,7 @@ _resolveSegmentsAndMax(min, configMax) {
       if (showNames) {
         let nameStr = '';
         segments.forEach((seg) => {
-          if (seg.label) {
+          if (seg.label && seg.to > seg.from) {
             const midPct = this._valueToPercent((seg.from + seg.to) / 2, min, max);
             nameStr += `<span class="label-item label-name" style="${labelPositionStyle(midPct)}">${seg.label}</span>`;
           }
@@ -1136,6 +1141,12 @@ const SCHEMA = [
     schema: [
       { name: "name", selector: { text: {} } },
       { name: "show_name", selector: { boolean: {} } },
+      { name: "min", selector: { number: { mode: "box", step: 1 } } },
+      { name: "max", selector: { number: { mode: "box", step: 1 } } },
+      { name: "double_line", selector: { boolean: {} } },
+      { name: "show_value", selector: { boolean: {} } },
+      { name: "card_pulse", selector: { boolean: {} } },
+      { name: "card_pulse_msec", selector: { number: { mode: "box", min: 0, max: 30000, step: 100 } } },
       {
         name: "orientation",
         selector: {
@@ -1147,12 +1158,6 @@ const SCHEMA = [
           }
         }
       },
-      { name: "min", selector: { number: { mode: "box", step: 1 } } },
-      { name: "max", selector: { number: { mode: "box", step: 1 } } },
-      { name: "double_line", selector: { boolean: {} } },
-      { name: "show_value", selector: { boolean: {} } },
-      { name: "card_pulse", selector: { boolean: {} } },
-      { name: "card_pulse_msec", selector: { number: { mode: "box", min: 0, max: 30000, step: 100 } } },
     ]
   },
   {
