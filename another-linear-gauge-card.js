@@ -196,16 +196,6 @@ class AnotherLinearGaugeCard extends HTMLElement {
     return this._config && this._config.orientation === 'vertical'
       ? { columns: 1, rows: 12 }
       : { columns: 12, rows: 1 };
-    return this._config?.double_line ? 2 : 1;
-  }
-
-  getGridOptions() {
-    const rows = this._config?.double_line ? 2 : 1;
-    return {
-      columns: 6,
-      rows,
-      min_rows: rows
-    };
   }
 
   _getEntityState() {
@@ -231,7 +221,7 @@ class AnotherLinearGaugeCard extends HTMLElement {
     return trimZeros ? Number(formatted).toString() : formatted;
   }
 
-  _buildGaugeBackground(segments, min, max) {
+  _buildGaugeBackground(segments, min, max, isVertical = false) {
     if (!segments.length) return 'transparent';
     if (segments.length === 1) return segments[0].color;
 
@@ -258,7 +248,8 @@ class AnotherLinearGaugeCard extends HTMLElement {
     }
 
     stops.push(`${segments[segments.length - 1].color} 100%`);
-    return `linear-gradient(90deg, ${stops.join(', ')})`;
+    const direction = isVertical ? '0deg' : '90deg';
+    return `linear-gradient(${direction}, ${stops.join(', ')})`;
   }
 
   _parseThickness(t) {
@@ -525,6 +516,9 @@ _resolveSegmentsAndMax(min, configMax) {
       .gauge-wrapper {
         position: relative;
       }
+      .gauge-visuals {
+        position: relative;
+      }
       .gauge-container {
         position: relative;
         width: 100%;
@@ -677,6 +671,12 @@ _resolveSegmentsAndMax(min, configMax) {
       .gauge-wrapper.vertical {
         display: flex;
         flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .gauge-wrapper.vertical .gauge-visuals {
+        display: flex;
+        flex: 1;
         flex-direction: row;
         align-items: stretch;
         gap: 4px;
@@ -796,21 +796,14 @@ _resolveSegmentsAndMax(min, configMax) {
       let bottomContent = '';
 
       if (showValues) {
-        let valStr = `<span class="label-item label-value edge-min" style="${labelPositionStyle(0)}">${min.toFixed(0)}</span>`;
+        let valStr = `<span class="label-item label-value edge-min" style="${labelPositionStyle(0)}">${this._formatValue(min, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
         segments.forEach((seg, idx) => {
           if (idx < segments.length - 1) {
             const position = this._valueToPercent(seg.to, min, max);
-            valStr += `<span class="label-item label-value" style="${labelPositionStyle(position)}">${seg.to.toFixed(0)}</span>`;
+            valStr += `<span class="label-item label-value" style="${labelPositionStyle(position)}">${this._formatValue(seg.to, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
           }
         });
-        valStr += `<span class="label-item label-value edge-max" style="${labelPositionStyle(100)}">${max.toFixed(0)}</span>`;
-        let valStr = `<span class="label-item label-value edge-min" style="left: 0%;">${this._formatValue(min, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
-        segments.forEach((seg, idx) => {
-          if (idx < segments.length - 1) {
-            valStr += `<span class="label-item label-value" style="left: ${this._valueToPercent(seg.to, min, max)}%;">${this._formatValue(seg.to, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
-          }
-        });
-        valStr += `<span class="label-item label-value edge-max" style="left: 100%;">${this._formatValue(max, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
+        valStr += `<span class="label-item label-value edge-max" style="${labelPositionStyle(100)}">${this._formatValue(max, segmentValueDecimals, this._config.segment_trim_zeros)}</span>`;
 
         if (isVertical || this._config.value_label_position === 'above') topContent += valStr;
         else bottomContent += valStr;
@@ -839,18 +832,15 @@ _resolveSegmentsAndMax(min, configMax) {
 
     let segmentElements = '';
 
-    if (this._config.gradient) {
-      // LOGICA GRADIENTE
+    if (this._config.smooth_gradients) {
+      segmentElements = `<div class="segment" style="width: 100%; background: ${this._buildGaugeBackground(segments, min, max, isVertical)};"></div>`;
+    } else if (this._config.gradient) {
       const gradientStops = segments.map((seg) => {
-        const pctFrom = this._valueToPercent(seg.from, min, max);
-        const pctTo = this._valueToPercent(seg.to, min, max);
         return `${seg.color} ${this._valueToPercent((seg.from + seg.to) / 2, min, max)}%`;
       }).join(', ');
 
       const gradientDirection = isVertical ? '0deg' : '90deg';
       segmentElements = `<div class="segment" style="width: 100%; background: linear-gradient(${gradientDirection}, ${gradientStops});"></div>`;
-    if (this._config.smooth_gradients) {
-      segmentElements = `<div class="segment" style="width: 100%; background: ${this._buildGaugeBackground(segments, min, max)};"></div>`;
     } else {
       const totalSpan = max - min || 1;
       segmentElements = segments.map((seg) => {
@@ -872,8 +862,7 @@ _resolveSegmentsAndMax(min, configMax) {
       </div>
     `;
 
-    const mainContent = `<div class="gauge-wrapper${isVertical ? ' vertical' : ''}">${labelsTopHTML}${gaugeAndNeedleHTML}${labelsBottomHTML}</div>`;
-    const mainContent = `<div class="gauge-wrapper"><div class="gauge-visuals">${labelsTopHTML}${gaugeAndNeedleHTML}${labelsBottomHTML}</div><div class="unavailable" id="unavailable-text" role="status"></div></div>`;
+    const mainContent = `<div class="gauge-wrapper${isVertical ? ' vertical' : ''}"><div class="gauge-visuals">${labelsTopHTML}${gaugeAndNeedleHTML}${labelsBottomHTML}</div><div class="unavailable" id="unavailable-text" role="status"></div></div>`;
 
     const showHeader = this._config.show_name || this._config.show_value;
     let headerHTML = '';
@@ -888,8 +877,7 @@ _resolveSegmentsAndMax(min, configMax) {
 
     const content = `
       <style>${cardStyle}</style>
-      <ha-card id="card" class="${isVertical ? 'vertical' : ''}" role="button" tabindex="0">
-      <ha-card id="card"${hasAction ? ' role="button" tabindex="0"' : ''}>
+      <ha-card id="card" class="${isVertical ? 'vertical' : ''}"${hasAction ? ' role="button" tabindex="0"' : ''}>
         <div class="card-content">
           ${isVertical ? headerHTML : ''}
           ${iconLeftTemplate}

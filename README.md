@@ -17,10 +17,10 @@ Inspired by Home Assistant Tile card.
 - Enable Needle Pulse and set pulse frequency (in msec)
 - Enable Card Pulse and set pulse frequency (in msec)
 - Set single/double line vertical dimension
-- **SWITCH THE GAUGE BETWEEN HORIZONTAL AND VERTICAL ORIENTATION**
 - Configure segment label precision and remove trailing zeroes
 - Blend segment colors with a configurable transition width
 - Color icons from the active segment, disable their background circle, or show entity update time
+- **SWITCH THE GAUGE BETWEEN HORIZONTAL AND VERTICAL ORIENTATION**
   
 ![Another Linear Gauge Card Examples](new.gif)
 
