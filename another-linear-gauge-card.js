@@ -1047,12 +1047,26 @@ _resolveSegmentsAndMax(min, configMax) {
     if (showNeedle) {
       const pct = this._valueToPercent(value, this._cachedMin, this._cachedMax);
       const pctClamped = Math.min(99, Math.max(1, pct));
+      const getVerticalPercent = element => {
+        const trackHeight = element.parentElement?.clientHeight || 0;
+        if (!trackHeight) return pctClamped;
+
+        const halfHeight = Math.min(
+          element.getBoundingClientRect().height / 2,
+          trackHeight / 2
+        );
+        const insetPercent = (halfHeight / trackHeight) * 100;
+        return Math.max(
+          insetPercent,
+          Math.min(100 - insetPercent, pctClamped)
+        );
+      };
 
       if (this._elements.needle) {
         this._elements.needle.style.display = 'block';
         if (this._config.orientation === 'vertical') {
           this._elements.needle.style.left = '';
-          this._elements.needle.style.bottom = `${pctClamped}%`;
+          this._elements.needle.style.bottom = `${getVerticalPercent(this._elements.needle)}%`;
         } else {
           this._elements.needle.style.left = `${pctClamped}%`;
           this._elements.needle.style.bottom = '';
@@ -1060,15 +1074,15 @@ _resolveSegmentsAndMax(min, configMax) {
       }
 
       if (this._elements.needleValue) {
+        this._elements.needleValue.textContent = displayString;
         this._elements.needleValue.style.display = 'block';
         if (this._config.orientation === 'vertical') {
           this._elements.needleValue.style.left = '50%';
-          this._elements.needleValue.style.bottom = `${pctClamped}%`;
+          this._elements.needleValue.style.bottom = `${getVerticalPercent(this._elements.needleValue)}%`;
         } else {
           this._elements.needleValue.style.left = `${pctClamped}%`;
           this._elements.needleValue.style.bottom = '';
         }
-        this._elements.needleValue.textContent = displayString;
       }
 
       const needlepulse = this._config.needle_pulse && !isNaN(value);
