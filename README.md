@@ -120,4 +120,6 @@ card:
 ## Usage
 Simply add a new card to your dashboard and select **Another Linear Gauge Card** from the visual picker. You can configure all colors, limits, fonts, and labels directly in the UI.
 
+Set **Title Color** and **Gauge Label Color** in the visual editor, or use `name_color` and `label_color` in YAML. Both accept a CSS color such as `#ff9800` or `var(--primary-color)`. Gauge Label Color applies to the scale labels and needle value label.
+
 Set **Gauge Orientation** to **Vertical** in the visual editor (or add `orientation: vertical` to YAML). The gauge then rises from bottom to top, with value labels on the left and segment labels on the right. Segment thresholds outside the configured min/max range do not appear as tick labels. The title is centered at the top, before the upper icon; the right icon appears above the bar and the left icon below it. The vertical gradient follows the bar from bottom to top. In Home Assistant Sections dashboards, the vertical card defaults to 3 columns by 12 rows and can be resized from 1 to 24 rows; the card follows its allocated height. Horizontal orientation requests 12 columns by 1 row.

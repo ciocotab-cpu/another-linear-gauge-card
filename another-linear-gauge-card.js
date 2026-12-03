@@ -37,6 +37,8 @@ const DEFAULT_CONFIG = {
   needle_label_position: 'above',
   segment_label_position: 'below',
   value_label_position: 'below',
+  name_color: null,
+  label_color: null,
   name_font_size: null,
   value_font_size: null,
   label_font_size: null,
@@ -140,6 +142,8 @@ class AnotherLinearGaugeCard extends HTMLElement {
         needle_label_position: 'above',
         segment_label_position: 'below',
         value_label_position: 'below',
+        name_color: null,
+        label_color: null,
         name_font_size: null,
         value_font_size: null,
         label_font_size: null,
@@ -515,7 +519,7 @@ _resolveSegmentsAndMax(min, configMax) {
         font-weight: var(--tile-info-primary-font-weight);
         line-height: var(--tile-info-primary-line-height);
         letter-spacing: var(--tile-info-primary-letter-spacing);
-        color: var(--primary-text-color);
+        color: var(--another-linear-gauge-name-color, var(--primary-text-color));
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -577,7 +581,7 @@ _resolveSegmentsAndMax(min, configMax) {
           : 'top: 100%; margin-top: 2px;'}
         transform: translateX(-50%);
         font-size: ${labelSize};
-        color: var(--secondary-text-color);
+        color: var(--another-linear-gauge-label-color, var(--secondary-text-color));
         white-space: nowrap;
         padding: 0 2px;
         z-index: 2;
@@ -606,7 +610,7 @@ _resolveSegmentsAndMax(min, configMax) {
         transform: translateX(-50%);
         white-space: nowrap;
         font-size: ${labelSize};
-        color: var(--secondary-text-color);
+        color: var(--another-linear-gauge-label-color, var(--secondary-text-color));
         line-height: 14px;
       }
       .label-item.edge-min {
@@ -922,6 +926,14 @@ _resolveSegmentsAndMax(min, configMax) {
     this._elements.unavailable = this.shadowRoot.getElementById('unavailable-text');
     this._elements.card = this.shadowRoot.getElementById('card');
 
+    if (this._elements.card) {
+      if (this._config.name_color) {
+        this._elements.card.style.setProperty('--another-linear-gauge-name-color', this._config.name_color);
+      }
+      if (this._config.label_color) {
+        this._elements.card.style.setProperty('--another-linear-gauge-label-color', this._config.label_color);
+      }
+    }
 
     if (this._elements.card && hasAction) {
       this._elements.card.addEventListener('click', this._handleAction);
@@ -1223,6 +1235,7 @@ const SCHEMA = [
         name: "",
         schema: [
           { name: "name_font_size", selector: { number: { mode: "box", min: 8, max: 40, step: 1 } } },
+          { name: "name_color", selector: { text: {} } },
           { name: "value_font_size", selector: { number: { mode: "box", min: 8, max: 40, step: 1 } } },
           { name: "label_font_size", selector: { number: { mode: "box", min: 8, max: 40, step: 1 } } },
           { name: "gauge_thickness", selector: { number: { mode: "box", min: 2, max: 40, step: 1 } } }
@@ -1272,6 +1285,7 @@ const SCHEMA = [
         schema: [
           { name: "show_segment_labels", selector: { boolean: {} } },
           { name: "show_value_labels", selector: { boolean: {} } },
+          { name: "label_color", selector: { text: {} } },
           { name: "segment_value_decimals", selector: { number: { mode: "box", min: 0, max: 5, step: 1 } } },
           { name: "segment_trim_zeros", selector: { boolean: {} } },
           { 
@@ -1430,8 +1444,10 @@ class AnotherLinearGaugeCardEditor extends HTMLElement {
       decimals: "Decimals",
       unit: "Unit Override",
       name_font_size: "Name Font Size (px)",
+      name_color: "Title Color (HEX or CSS Variable)",
       value_font_size: "Value Font Size (px)",
       label_font_size: "Label Font Size (px)",
+      label_color: "Gauge Label Color (HEX or CSS Variable)",
       gauge_thickness: "Gauge Bar Height (px)",
       needle: "Show Needle",
       needle_pulse: "Pulse Needle",
