@@ -38,6 +38,7 @@ const DEFAULT_CONFIG = {
   segment_label_position: 'below',
   value_label_position: 'below',
   name_color: null,
+  value_color: null,
   label_color: null,
   name_font_size: null,
   value_font_size: null,
@@ -143,6 +144,7 @@ class AnotherLinearGaugeCard extends HTMLElement {
         segment_label_position: 'below',
         value_label_position: 'below',
         name_color: null,
+        value_color: null,
         label_color: null,
         name_font_size: null,
         value_font_size: null,
@@ -531,7 +533,7 @@ _resolveSegmentsAndMax(min, configMax) {
         font-weight: var(--tile-info-secondary-font-weight);
         line-height: var(--tile-info-secondary-line-height);
         letter-spacing: var(--tile-info-secondary-letter-spacing);
-        color: var(--tile-info-secondary-color);
+        color: var(--another-linear-gauge-value-color, var(--tile-info-secondary-color));
         white-space: nowrap;
         margin-left: ${this._config.show_name ? '8px' : 'auto'};
       }
@@ -930,6 +932,9 @@ _resolveSegmentsAndMax(min, configMax) {
       if (this._config.name_color) {
         this._elements.card.style.setProperty('--another-linear-gauge-name-color', this._config.name_color);
       }
+      if (this._config.value_color) {
+        this._elements.card.style.setProperty('--another-linear-gauge-value-color', this._config.value_color);
+      }
       if (this._config.label_color) {
         this._elements.card.style.setProperty('--another-linear-gauge-label-color', this._config.label_color);
       }
@@ -1237,6 +1242,7 @@ const SCHEMA = [
           { name: "name_font_size", selector: { number: { mode: "box", min: 8, max: 40, step: 1 } } },
           { name: "name_color", selector: { text: {} } },
           { name: "value_font_size", selector: { number: { mode: "box", min: 8, max: 40, step: 1 } } },
+          { name: "value_color", selector: { text: {} } },
           { name: "label_font_size", selector: { number: { mode: "box", min: 8, max: 40, step: 1 } } },
           { name: "gauge_thickness", selector: { number: { mode: "box", min: 2, max: 40, step: 1 } } }
         ]
@@ -1446,6 +1452,7 @@ class AnotherLinearGaugeCardEditor extends HTMLElement {
       name_font_size: "Name Font Size (px)",
       name_color: "Title Color (HEX or CSS Variable)",
       value_font_size: "Value Font Size (px)",
+      value_color: "Sensor Value Color (HEX or CSS Variable)",
       label_font_size: "Label Font Size (px)",
       label_color: "Gauge Label Color (HEX or CSS Variable)",
       gauge_thickness: "Gauge Bar Height (px)",
