@@ -1493,7 +1493,7 @@ if (cardIndex === -1) {
   window.customCards.push({
     type: 'another-linear-gauge-card',
     name: 'Another Linear Gauge Card',
-    description: 'A linear gauge bar with needle indicator',
+    description: '📊 A linear gauge bar with needle indicator',
     preview: false,
   });
 }
