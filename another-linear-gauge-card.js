@@ -67,6 +67,17 @@ function resolveCardConfig(config = {}) {
   return resolved;
 }
 
+function escapeHtml(value) {
+  const entities = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  };
+  return String(value).replace(/[&<>"']/g, (character) => entities[character]);
+}
+
 class AnotherLinearGaugeCard extends HTMLElement {
   constructor() {
     super();
@@ -341,7 +352,9 @@ _resolveSegmentsAndMax(min, configMax) {
     this._cachedMax = max;
     this._cachedSegments = segments;
 
-    const name = this._config.name || (entity && entity.attributes.friendly_name) || this._config.entity;
+    const name = escapeHtml(
+      this._config.name || (entity && entity.attributes.friendly_name) || this._config.entity
+    );
 
     const thicknessNum = this._parseThickness(this._config.gauge_thickness);
     const autoThickness = this._display_rows === 2 ? 18 : 12;
@@ -766,7 +779,7 @@ _resolveSegmentsAndMax(min, configMax) {
 
     if (this._config.show_icon_left) {
       if (iconleft) {
-        iconLeftTemplate = `<div class="${iconContainerClass} icon-left"><ha-icon class="icon-left" icon="${iconleft}"></ha-icon><span class="unavailable-badge" aria-hidden="true"><ha-icon icon="mdi:help"></ha-icon></span></div>`;
+        iconLeftTemplate = `<div class="${iconContainerClass} icon-left"><ha-icon class="icon-left" icon="${escapeHtml(iconleft)}"></ha-icon><span class="unavailable-badge" aria-hidden="true"><ha-icon icon="mdi:help"></ha-icon></span></div>`;
       } else {
         iconLeftTemplate = `<div class="${iconContainerClass} icon-left"><ha-state-icon class="icon-left" id="state-icon"></ha-state-icon><span class="unavailable-badge" aria-hidden="true"><ha-icon icon="mdi:help"></ha-icon></span></div>`;
       }
@@ -777,7 +790,7 @@ _resolveSegmentsAndMax(min, configMax) {
 
     if (this._config.show_icon_right) {
       if (iconRight) {
-        iconRightTemplate = `<div class="${iconContainerClass} icon-right"><ha-icon class="icon-right" icon="${iconRight}"></ha-icon><span class="unavailable-badge" aria-hidden="true"><ha-icon icon="mdi:help"></ha-icon></span></div>`;
+        iconRightTemplate = `<div class="${iconContainerClass} icon-right"><ha-icon class="icon-right" icon="${escapeHtml(iconRight)}"></ha-icon><span class="unavailable-badge" aria-hidden="true"><ha-icon icon="mdi:help"></ha-icon></span></div>`;
       } else {
         iconRightTemplate = `<div class="${iconContainerClass} icon-right"><ha-state-icon class="icon-right" id="state-icon-right"></ha-state-icon><span class="unavailable-badge" aria-hidden="true"><ha-icon icon="mdi:help"></ha-icon></span></div>`;
       }
@@ -819,7 +832,7 @@ _resolveSegmentsAndMax(min, configMax) {
         segments.forEach((seg) => {
           if (seg.label && seg.to > seg.from) {
             const midPct = this._valueToPercent((seg.from + seg.to) / 2, min, max);
-            nameStr += `<span class="label-item label-name" style="${labelPositionStyle(midPct)}">${seg.label}</span>`;
+            nameStr += `<span class="label-item label-name" style="${labelPositionStyle(midPct)}">${escapeHtml(seg.label)}</span>`;
           }
         });
 

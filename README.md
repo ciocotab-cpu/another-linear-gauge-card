@@ -101,7 +101,7 @@ variables:
   - states['input_number.price_normal'].state
   - states['input_number.price_expensive'].state
 card:
-  type: custom:linear-gauge-card
+  type: custom:another-linear-gauge-card
   entity: sensor.electricity_price_with_tax_in_cents
   name: Electricity Price With Tax
   min: -5
