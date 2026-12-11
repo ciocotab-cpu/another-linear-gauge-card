@@ -1,5 +1,6 @@
 MIT License
 
+Copyright (c) 2026 iljanev
 Copyright (c) 2026 ciocotab-cpu
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
