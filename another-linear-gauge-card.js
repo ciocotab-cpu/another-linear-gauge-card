@@ -88,6 +88,8 @@ class AnotherLinearGaugeCard extends HTMLElement {
     this._config = null;
     this._hass = null;
     this._rendered = false;
+    this._needlePulseAnimation = null;
+    this._cardPulseAnimation = null;
 
     // Cache for DOM elements to update during state changes
     this._elements = {
@@ -111,6 +113,8 @@ class AnotherLinearGaugeCard extends HTMLElement {
     if (!config || !config.entity) {
       throw new Error('Entity is required');
     }
+
+    this._stopPulseAnimations();
 
     this._config = Object.assign(
       {
@@ -218,6 +222,14 @@ class AnotherLinearGaugeCard extends HTMLElement {
   _getEntityState() {
     if (!this._hass || !this._config) return null;
     return this._hass.states[this._config.entity] || null;
+  }
+
+  _stopPulseAnimations() {
+    for (const key of ['_needlePulseAnimation', '_cardPulseAnimation']) {
+      if (!this[key]) continue;
+      this[key].cancel();
+      this[key] = null;
+    }
   }
 
   _valueToNumber(val) {
@@ -348,6 +360,8 @@ _resolveSegmentsAndMax(min, configMax) {
   _initialRender() {
     if (!this._config) return;
 
+    this._stopPulseAnimations();
+
     const isVertical = this._config.orientation === 'vertical';
     const entity = this._getEntityState();
     const min = this._valueToNumber(this._config.min);
@@ -367,12 +381,22 @@ _resolveSegmentsAndMax(min, configMax) {
     const barThickness = thicknessNum || autoThickness;
     const barRadius = barThickness / 2;
 
-    const iconleftcolor = this._config.icon_left_color ? `${this._config.icon_left_color}` : '#ffffff';
-    const iconrightcolor = this._config.icon_right_color ? `${this._config.icon_right_color}` : '#ffffff';
-
-    const nameSize = this._config.name_font_size ? `${this._config.name_font_size}px` : 'var(--tile-info-primary-font, 14px)'; 
-    const valueSize = this._config.value_font_size ? `${this._config.value_font_size}px` : 'var(--tile-info-primary-font, 14px)'; 
-    const labelSize = this._config.label_font_size ? `${this._config.label_font_size}px` : 'var(--ha-font-size-sm, 10px)';
+    const nameFontSize = Number(this._config.name_font_size);
+    const valueFontSize = Number(this._config.value_font_size);
+    const labelFontSize = Number(this._config.label_font_size);
+    const configuredNeedleWidth = Number(this._config.needle_width);
+    const nameSize = Number.isFinite(nameFontSize) && nameFontSize > 0
+      ? `${nameFontSize}px`
+      : 'var(--tile-info-primary-font, 14px)';
+    const valueSize = Number.isFinite(valueFontSize) && valueFontSize > 0
+      ? `${valueFontSize}px`
+      : 'var(--tile-info-primary-font, 14px)';
+    const labelSize = Number.isFinite(labelFontSize) && labelFontSize > 0
+      ? `${labelFontSize}px`
+      : 'var(--ha-font-size-sm, 10px)';
+    const needleWidth = Number.isFinite(configuredNeedleWidth) && configuredNeedleWidth > 0
+      ? configuredNeedleWidth
+      : 3;
     const hasTopGaugeLabels =
       (this._config.show_value_labels && this._config.value_label_position === 'above') ||
       (this._config.show_segment_labels && this._config.segment_label_position === 'above');
@@ -440,12 +464,12 @@ _resolveSegmentsAndMax(min, configMax) {
 
       .icon-left { 
         align-items: center;
-        color: ${iconleftcolor} !important;
+        color: var(--another-linear-gauge-icon-left-color, #ffffff) !important;
       } 
 
       .icon-right { 
         align-items: center;
-        color: ${iconrightcolor} !important;
+        color: var(--another-linear-gauge-icon-right-color, #ffffff) !important;
       } 
 
       .icon-container {
@@ -567,9 +591,9 @@ _resolveSegmentsAndMax(min, configMax) {
         position: absolute;
         top: -3px;
         bottom: -3px;
-        width: ${this._config.needle_width || 3}px;
+        width: ${needleWidth}px;
         border-radius: 2px;
-        background: ${this._config.needle_color || '#ffffff'};
+        background: var(--another-linear-gauge-needle-color, #ffffff);
         transform: translateX(-50%);
         z-index: 2;
         pointer-events: none;
@@ -763,7 +787,7 @@ _resolveSegmentsAndMax(min, configMax) {
         bottom: 0;
         left: -3px;
         width: auto;
-        height: ${this._config.needle_width || 3}px;
+        height: ${needleWidth}px;
         transform: translateY(50%);
       }
       ha-card.vertical .needle-value {
@@ -857,20 +881,22 @@ _resolveSegmentsAndMax(min, configMax) {
     let segmentElements = '';
 
     if (this._config.smooth_gradients) {
-      segmentElements = `<div class="segment" style="width: 100%; background: ${this._buildGaugeBackground(segments, min, max, isVertical)};"></div>`;
+      const background = escapeHtml(this._buildGaugeBackground(segments, min, max, isVertical));
+      segmentElements = `<div class="segment" style="width: 100%; background: ${background};"></div>`;
     } else if (this._config.gradient) {
       const gradientStops = segments.map((seg) => {
         return `${seg.color} ${this._valueToPercent((seg.from + seg.to) / 2, min, max)}%`;
       }).join(', ');
 
       const gradientDirection = isVertical ? '0deg' : '90deg';
-      segmentElements = `<div class="segment" style="width: 100%; background: linear-gradient(${gradientDirection}, ${gradientStops});"></div>`;
+      const background = escapeHtml(`linear-gradient(${gradientDirection}, ${gradientStops})`);
+      segmentElements = `<div class="segment" style="width: 100%; background: ${background};"></div>`;
     } else {
       const totalSpan = max - min || 1;
       segmentElements = segments.map((seg) => {
         const span = Math.max(0, Math.min(seg.to, max) - Math.min(seg.from, max));
         const flexValue = span / totalSpan;
-        return `<div class="segment" style="flex: ${flexValue}; background: ${seg.color};"></div>`;
+        return `<div class="segment" style="flex: ${flexValue}; background: ${escapeHtml(seg.color)};"></div>`;
       }).join('');
     }
 
@@ -931,6 +957,15 @@ _resolveSegmentsAndMax(min, configMax) {
     if (this._elements.card) {
       if (this._config.name_color) {
         this._elements.card.style.setProperty('--another-linear-gauge-name-color', this._config.name_color);
+      }
+      if (this._config.icon_left_color) {
+        this._elements.card.style.setProperty('--another-linear-gauge-icon-left-color', this._config.icon_left_color);
+      }
+      if (this._config.icon_right_color) {
+        this._elements.card.style.setProperty('--another-linear-gauge-icon-right-color', this._config.icon_right_color);
+      }
+      if (this._config.needle_color) {
+        this._elements.card.style.setProperty('--another-linear-gauge-needle-color', this._config.needle_color);
       }
       if (this._config.value_color) {
         this._elements.card.style.setProperty('--another-linear-gauge-value-color', this._config.value_color);
@@ -1035,6 +1070,7 @@ _resolveSegmentsAndMax(min, configMax) {
     this._updateBackgroundColor(segmentValue);
 
     if (unavailable) {
+      this._stopPulseAnimations();
       if (this._elements.value) this._elements.value.style.display = 'none';
       if (this._elements.needle) this._elements.needle.style.display = 'none';
       if (this._elements.needleValue) this._elements.needleValue.style.display = 'none';
@@ -1116,41 +1152,45 @@ _resolveSegmentsAndMax(min, configMax) {
       }
 
       const needlepulse = this._config.needle_pulse && !isNaN(value);
-      if (needlepulse) {
-          // Usiamo filter invece di transform per non interferire con il 'left'
-          this._elements.needle.animate([
-            // { transform: 'scale(1)', transformOrigin: 'center', offset: 0 },
-            // { transform: 'scale(1.2)', transformOrigin: 'center', offset: 0.08 },
-            // { transform: 'scale(1)', transformOrigin: 'center', offset: 0.16 },
-            // { transform: 'scale(1)', transformOrigin: 'center', offset: 1 }
-              { boxShadow: '0 0 0 0 rgba(255, 255, 0, 1)', offset: 0 },
-              { boxShadow: '0 0 0 15px rgba(255, 255, 0, 0)', offset: 0.7 },
-              { boxShadow: '0 0 0 0 rgba(255, 255, 0, 0)', offset: 1 }
-          ], {
-              duration: this._config.needle_pulse_msec || 5000,
-              iterations: Infinity,
-              easing: 'ease-in-out'
-          });
+      if (needlepulse && this._elements.needle && !this._needlePulseAnimation) {
+        this._needlePulseAnimation = this._elements.needle.animate([
+          { boxShadow: '0 0 0 0 rgba(255, 255, 0, 1)', offset: 0 },
+          { boxShadow: '0 0 0 15px rgba(255, 255, 0, 0)', offset: 0.7 },
+          { boxShadow: '0 0 0 0 rgba(255, 255, 0, 0)', offset: 1 }
+        ], {
+          duration: this._config.needle_pulse_msec || 5000,
+          iterations: Infinity,
+          easing: 'ease-in-out'
+        });
+      } else if (!needlepulse && this._needlePulseAnimation) {
+        this._needlePulseAnimation.cancel();
+        this._needlePulseAnimation = null;
       }
 
     } else {
+      if (this._needlePulseAnimation) {
+        this._needlePulseAnimation.cancel();
+        this._needlePulseAnimation = null;
+      }
       if (this._elements.needle) this._elements.needle.style.display = 'none';
       if (this._elements.needleValue) this._elements.needleValue.style.display = 'none';
     }
 
     const cardpulse = this._config.card_pulse && !isNaN(value);
-    //this._elements.card
-    if (cardpulse) {
-          this._elements.card.animate([
-            { boxShadow: '0 0 0 0 rgba(255, 255, 0, 1)', offset: 0 },
-            { boxShadow: '0 0 0 15px rgba(255, 255, 0, 0)', offset: 0.7 },
-            { boxShadow: '0 0 0 0 rgba(255, 255, 0, 0)', offset: 1 }
-          ], {
-            duration: this._config.card_pulse_msec || 5000,
-            iterations: Infinity,
-            easing: 'ease-in-out'
-          });
-        }
+    if (cardpulse && this._elements.card && !this._cardPulseAnimation) {
+      this._cardPulseAnimation = this._elements.card.animate([
+        { boxShadow: '0 0 0 0 rgba(255, 255, 0, 1)', offset: 0 },
+        { boxShadow: '0 0 0 15px rgba(255, 255, 0, 0)', offset: 0.7 },
+        { boxShadow: '0 0 0 0 rgba(255, 255, 0, 0)', offset: 1 }
+      ], {
+        duration: this._config.card_pulse_msec || 5000,
+        iterations: Infinity,
+        easing: 'ease-in-out'
+      });
+    } else if (!cardpulse && this._cardPulseAnimation) {
+      this._cardPulseAnimation.cancel();
+      this._cardPulseAnimation = null;
+    }
   }
 }
 
