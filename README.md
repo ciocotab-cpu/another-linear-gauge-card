@@ -36,8 +36,6 @@ Inspired by Home Assistant Tile card.
   
 ![Linear Gauge Card Examples](image.png)
 
-![Linear Gauge Card Examples](image.png)
-
 ## Installation
 
 ### HACS (Recommended)
